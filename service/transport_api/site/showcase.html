@@ -30,6 +30,7 @@
             <ul class="nav nav-tabs" role="tablist">
                 <li role="presentation" class="active"><a href="#current" role="tab" data-tab="current">Current <span class="badge">13</span></a></li>
                 <li role="presentation"><a href="#past" role="tab" data-tab="past">Past <span class="badge">15</span></a></li>
+                <li role="presentation"><a href="#github" role="tab" data-tab="github">On GitHub <span class="badge" id="github-badge">966</span></a></li>
             </ul>
             <br/>
 
@@ -319,7 +320,168 @@
                 </div>
             </div>
 
+            <div id="github" role="tabpanel" class="showcase-tab" style="display: none;">
+                <p>Public projects on GitHub whose code, configuration or documentation mentions <code>transport.opendata.ch</code>, found with GitHub's code search (forks not included). Some are lists of public APIs that only mention it. <span id="github-generated" class="text-muted"></span></p>
+                <form class="github-filters" onsubmit="return false;">
+                    <input type="search" id="github-search" class="form-control" placeholder="Search name or description" aria-label="Search name or description">
+                    <select id="github-language" class="form-control" aria-label="Language"><option value="">All languages</option></select>
+                    <select id="github-activity" class="form-control" aria-label="Activity">
+                        <option value="">Any activity</option>
+                        <option value="365">Changed in the last 12 months</option>
+                        <option value="90">Changed in the last 3 months</option>
+                        <option value="new">Created this year</option>
+                    </select>
+                    <select id="github-owner" class="form-control" aria-label="Owner">
+                        <option value="">People and organisations</option>
+                        <option value="organisation">Organisations</option>
+                        <option value="person">People</option>
+                    </select>
+                    <label class="github-starred"><input type="checkbox" id="github-starred"> With stars only</label>
+                </form>
+                <p id="github-count" class="text-muted"></p>
+                <div class="table-responsive">
+                    <table class="table table-condensed github-projects">
+                        <thead>
+                            <tr>
+                                <th><button type="button" data-sort="name">Project</button></th>
+                                <th><button type="button" data-sort="language">Language</button></th>
+                                <th class="github-number"><button type="button" data-sort="stars">Stars</button></th>
+                                <th><button type="button" data-sort="pushed">Last change</button></th>
+                                <th><button type="button" data-sort="created">Created</button></th>
+                            </tr>
+                        </thead>
+                        <tbody id="github-rows"><tr><td colspan="5" class="text-muted">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+                <p><button type="button" id="github-more" class="btn btn-default" style="display: none;">Show more</button></p>
+            </div>
+
             <script>
+            // The GitHub tab: loads its list on first view, then filters and sorts in the browser.
+            var githubProjects = (function () {
+                var PAGE = 100;
+                var all = null, shown = PAGE, sort = { key: 'stars', descending: true };
+                var el = function (id) { return document.getElementById(id); };
+
+                function load() {
+                    if (all) return;
+                    all = [];
+                    fetch('media/data/github-projects.json').then(function (r) { return r.json(); }).then(function (data) {
+                        all = data.repositories;
+                        el('github-badge').textContent = all.length;
+                        el('github-generated').textContent = 'As of ' + data.generated + '.';
+                        var languages = {};
+                        all.forEach(function (p) { if (p.language) languages[p.language] = (languages[p.language] || 0) + 1; });
+                        Object.keys(languages).sort(function (a, b) { return languages[b] - languages[a]; }).forEach(function (l) {
+                            var option = document.createElement('option');
+                            option.value = l;
+                            option.textContent = l + ' (' + languages[l] + ')';
+                            el('github-language').appendChild(option);
+                        });
+                        render();
+                    }).catch(function () {
+                        el('github-rows').innerHTML = '<tr><td colspan="5" class="text-muted">The list could not be loaded.</td></tr>';
+                    });
+                }
+
+                function since(days) {
+                    var d = new Date(Date.now() - days * 864e5);
+                    return d.toISOString().slice(0, 10);
+                }
+
+                function matching() {
+                    var text = el('github-search').value.trim().toLowerCase();
+                    var language = el('github-language').value;
+                    var activity = el('github-activity').value;
+                    var owner = el('github-owner').value;
+                    var starred = el('github-starred').checked;
+                    var year = new Date().getFullYear() + '-01-01';
+                    var after = activity && activity !== 'new' ? since(+activity) : '';
+                    return all.filter(function (p) {
+                        if (text && (p.name + ' ' + p.description).toLowerCase().indexOf(text) < 0) return false;
+                        if (language && p.language !== language) return false;
+                        if (after && p.pushed < after) return false;
+                        if (activity === 'new' && p.created < year) return false;
+                        if (owner === 'organisation' && !p.organisation) return false;
+                        if (owner === 'person' && p.organisation) return false;
+                        if (starred && !p.stars) return false;
+                        return true;
+                    });
+                }
+
+                function compare(a, b) {
+                    var x = a[sort.key], y = b[sort.key];
+                    if (typeof x === 'string') { x = x.toLowerCase(); y = y.toLowerCase(); }
+                    if (x === y) return b.stars - a.stars || (a.name < b.name ? -1 : 1);
+                    // Empty languages go last in either direction.
+                    if (x === '') return 1;
+                    if (y === '') return -1;
+                    return (x < y ? -1 : 1) * (sort.descending ? -1 : 1);
+                }
+
+                function cell(row, text) {
+                    var td = document.createElement('td');
+                    td.textContent = text;
+                    row.appendChild(td);
+                    return td;
+                }
+
+                function render() {
+                    var rows = matching().sort(compare);
+                    var body = el('github-rows');
+                    body.innerHTML = '';
+                    rows.slice(0, shown).forEach(function (p) {
+                        var tr = document.createElement('tr');
+                        var name = cell(tr, '');
+                        var a = document.createElement('a');
+                        a.href = p.url;
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.textContent = p.name;
+                        name.appendChild(a);
+                        if (p.description) {
+                            var d = document.createElement('div');
+                            d.className = 'github-description text-muted';
+                            d.textContent = p.description;
+                            name.appendChild(d);
+                        }
+                        cell(tr, p.language);
+                        cell(tr, p.stars).className = 'github-number';
+                        cell(tr, p.pushed);
+                        cell(tr, p.created);
+                        body.appendChild(tr);
+                    });
+                    if (!rows.length) body.innerHTML = '<tr><td colspan="5" class="text-muted">No project matches.</td></tr>';
+                    el('github-count').textContent = rows.length === all.length
+                        ? all.length + ' projects'
+                        : rows.length + ' of ' + all.length + ' projects';
+                    el('github-more').style.display = rows.length > shown ? '' : 'none';
+                    var heads = document.querySelectorAll('[data-sort]');
+                    for (var i = 0; i < heads.length; i++) {
+                        var key = heads[i].getAttribute('data-sort');
+                        heads[i].parentNode.setAttribute('aria-sort', key === sort.key ? (sort.descending ? 'descending' : 'ascending') : 'none');
+                    }
+                }
+
+                function refilter() { shown = PAGE; render(); }
+                ['github-search', 'github-language', 'github-activity', 'github-owner', 'github-starred'].forEach(function (id) {
+                    el(id).addEventListener(id === 'github-search' ? 'input' : 'change', refilter);
+                });
+                el('github-more').addEventListener('click', function () { shown += PAGE; render(); });
+                var heads = document.querySelectorAll('[data-sort]');
+                for (var i = 0; i < heads.length; i++) {
+                    heads[i].addEventListener('click', function () {
+                        var key = this.getAttribute('data-sort');
+                        // Numbers and dates start with the largest, text with A.
+                        sort = key === sort.key
+                            ? { key: key, descending: !sort.descending }
+                            : { key: key, descending: key !== 'name' && key !== 'language' };
+                        refilter();
+                    });
+                }
+                return { load: load };
+            })();
+
             // Plain tabs without Bootstrap's JavaScript; the hash keeps the tab in a link.
             (function () {
                 var links = document.querySelectorAll('[data-tab]');
@@ -329,6 +491,7 @@
                         links[i].parentNode.className = active ? 'active' : '';
                         document.getElementById(links[i].getAttribute('data-tab')).style.display = active ? '' : 'none';
                     }
+                    if (name === 'github') githubProjects.load();
                 }
                 for (var i = 0; i < links.length; i++) {
                     links[i].addEventListener('click', function (e) {
@@ -338,8 +501,8 @@
                         show(name);
                     });
                 }
-                if (location.hash === '#past') {
-                    show('past');
+                if (location.hash === '#past' || location.hash === '#github') {
+                    show(location.hash.slice(1));
                 }
             })();
             </script>

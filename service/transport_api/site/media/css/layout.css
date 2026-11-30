@@ -177,3 +177,62 @@ table.connections tr.section {
         margin: 10px 0 0 0;
     }
 }
+
+/* Showcase, GitHub tab: filter row and the sortable project table */
+.github-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.github-filters .form-control {
+    width: auto;
+    flex: 1 1 180px;
+}
+
+.github-filters #github-search {
+    flex: 2 1 240px;
+}
+
+.github-filters .github-starred {
+    font-weight: normal;
+    margin: 0;
+    white-space: nowrap;
+}
+
+table.github-projects th {
+    white-space: nowrap;
+}
+
+table.github-projects th button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: bold;
+    color: inherit;
+    cursor: pointer;
+}
+
+table.github-projects th[aria-sort="ascending"] button::after { content: " ▲"; }
+table.github-projects th[aria-sort="descending"] button::after { content: " ▼"; }
+
+table.github-projects td {
+    white-space: nowrap;
+}
+
+table.github-projects td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+table.github-projects .github-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.github-description {
+    font-size: 0.9em;
+}
