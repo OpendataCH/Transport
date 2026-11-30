@@ -14,8 +14,8 @@ Without GITHUB_TOKEN the token of the GitHub CLI (`gh auth token`) is used.
 """
 
 import json
-import re
 import os
+import re
 import subprocess
 import sys
 import time
@@ -26,17 +26,48 @@ from pathlib import Path
 
 TARGET = (
     Path(__file__).resolve().parent.parent
-    / "transport_api" / "site" / "media" / "data" / "github-projects.json"
+    / "transport_api"
+    / "site"
+    / "media"
+    / "data"
+    / "github-projects.json"
 )
 QUERY = "transport.opendata.ch"
 API = "https://api.github.com"
 
 # Covers about 96 % of the hits; the rest are rare file types.
 LANGUAGES = [
-    "JavaScript", "TypeScript", "TSX", "Python", "PHP", "Java", "Kotlin", "Swift",
-    "HTML", "JSON", "Markdown", "YAML", "C#", "Ruby", "Go", "Shell", "Vue", "Dart",
-    "Objective-C", "Svelte", "CSS", "Text", "XML", "C++", "C", "Rust", "R", "Scala",
-    "Lua", "Clojure", "CoffeeScript",
+    "JavaScript",
+    "TypeScript",
+    "TSX",
+    "Python",
+    "PHP",
+    "Java",
+    "Kotlin",
+    "Swift",
+    "HTML",
+    "JSON",
+    "Markdown",
+    "YAML",
+    "C#",
+    "Ruby",
+    "Go",
+    "Shell",
+    "Vue",
+    "Dart",
+    "Objective-C",
+    "Svelte",
+    "CSS",
+    "Text",
+    "XML",
+    "C++",
+    "C",
+    "Rust",
+    "R",
+    "Scala",
+    "Lua",
+    "Clojure",
+    "CoffeeScript",
 ]
 
 # GitHub shows ":house_with_garden:" as a picture; as text it is noise.
@@ -49,9 +80,12 @@ REPOSITORY_FIELDS = """
 
 
 def main() -> int:
-    token = os.environ.get("GITHUB_TOKEN") or subprocess.run(
-        ["gh", "auth", "token"], capture_output=True, text=True, check=True
-    ).stdout.strip()
+    token = (
+        os.environ.get("GITHUB_TOKEN")
+        or subprocess.run(
+            ["gh", "auth", "token"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    )
 
     names, hits = set(), 0
     for language in LANGUAGES:
@@ -70,9 +104,11 @@ def search(token: str, query: str) -> tuple[set[str], int]:
     """Repository names of all files a code search returns (at most 1000)."""
     names, total, page = set(), 0, 1
     while True:
-        result = request(token, f"{API}/search/code?" + urllib.parse.urlencode(
-            {"q": query, "per_page": 100, "page": page}
-        ))
+        result = request(
+            token,
+            f"{API}/search/code?"
+            + urllib.parse.urlencode({"q": query, "per_page": 100, "page": page}),
+        )
         total = result["total_count"]
         names |= {item["repository"]["full_name"] for item in result["items"]}
         if page * 100 >= min(total, 1000) or not result["items"]:
@@ -136,7 +172,12 @@ def write(repositories: list[dict], hits: int) -> None:
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     TARGET.write_text(
         json.dumps(
-            {"generated": date.today().isoformat(), "query": QUERY, "files": hits, "repositories": rows},
+            {
+                "generated": date.today().isoformat(),
+                "query": QUERY,
+                "files": hits,
+                "repositories": rows,
+            },
             ensure_ascii=False,
             separators=(",", ":"),
         )
