@@ -128,5 +128,6 @@ def test_the_showcase_lists_the_github_projects_it_links(client):
 
     assert 'data-tab="github"' in page and "media/data/github-projects.json" in page
     assert len(data["repositories"]) > 500
-    first = data["repositories"][0]
-    assert first["url"].startswith("https://github.com/") and first["stars"] >= data["repositories"][-1]["stars"]
+    first, last = data["repositories"][0], data["repositories"][-1]
+    assert first["url"].startswith("https://github.com/")
+    assert first["stars"] >= last["stars"]
