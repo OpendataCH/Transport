@@ -18,6 +18,7 @@ from transport_api.main import app
         ("/examples/", "text/html"),
         ("/examples/connections.html", "text/html"),
         ("/swagger.json", "application/json"),
+        ("/media/data/github-projects.json", "application/json"),
         ("/robots.txt", "text/plain"),
         ("/favicon.ico", "image/vnd.microsoft.icon"),
         ("/media/css/layout.css", "text/css"),
@@ -119,3 +120,14 @@ def test_the_licenses_list_the_installed_packages(client):
     assert "MIT License" in page and "fastapi" in page.lower()
     assert "ODbL" in page
     assert client.get("/licenses", follow_redirects=False).headers["location"] == "/licenses.html"
+
+
+def test_the_showcase_lists_the_github_projects_it_links(client):
+    page = client.get("/showcase.html").text
+    data = client.get("/media/data/github-projects.json").json()
+
+    assert 'data-tab="github"' in page and "media/data/github-projects.json" in page
+    assert len(data["repositories"]) > 500
+    first, last = data["repositories"][0], data["repositories"][-1]
+    assert first["url"].startswith("https://github.com/")
+    assert first["stars"] >= last["stars"]
