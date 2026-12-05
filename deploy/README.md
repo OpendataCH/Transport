@@ -32,7 +32,12 @@ connection cap and the access log - and `edge` forwards the vhost's upstream
    `MOTIS_SSH_DEST` in `.env`. On the second host the key's line in
    `authorized_keys` must allow nothing but forwarding the service's port:
    `restrict,port-forwarding,permitopen="127.0.0.1:18086",command="/bin/false"`.
-4. `docker compose up -d`. The ingest container downloads the timetable
+4. Prod entry only: the API's daily counts go to the association's Umami
+   (website «Transport API»). Copy `docker/api_stats_to_umami.py` to
+   `/opt/transport/` and `prod/transport-umami-stats.{service,timer}` to
+   `/etc/systemd/system/`, then `systemctl daemon-reload && systemctl enable
+   --now transport-umami-stats.timer`.
+5. `docker compose up -d`. The ingest container downloads the timetable
    feeds and imports them; MOTIS waits for the first window and builds from it.
 
 ## Deploy a build
