@@ -1,0 +1,14 @@
+# Yesterday's API counts from the access log into Umami (docker/api_stats_to_umami.py).
+# Install: copy this and the .timer to /etc/systemd/system/, the script to
+# /opt/transport/, then `systemctl daemon-reload && systemctl enable --now
+# transport-umami-stats.timer`.
+[Unit]
+Description=Transport API daily counts into Umami
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Slice=transport.slice
+Nice=10
+ExecStart=/bin/sh -c 'python3 /opt/transport/api_stats_to_umami.py /mnt/data/docker/volumes/transport_accesslogs/_data --days 3 | docker exec -i portal-db-1 psql -U portal -d umami -q -v ON_ERROR_STOP=1'

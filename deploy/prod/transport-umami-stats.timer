@@ -1,0 +1,11 @@
+# After midnight, once access_log_receiver.py has closed and compressed the day.
+# --days 3 in the service writes a missed night on the next run.
+[Unit]
+Description=Transport API daily counts into Umami
+
+[Timer]
+OnCalendar=*-*-* 01:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
