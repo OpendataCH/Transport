@@ -156,7 +156,11 @@ services:
     restart: unless-stopped
     # The counters behind /stats are the only state; an RDB snapshot every few
     # minutes is enough.
-    command: ["redis-server", "--save", "300", "10", "--appendonly", "no"]
+    # Cached answers (TTL about a minute) fill most of the memory. Without a cap
+    # Redis hits mem_limit and is OOM-killed. volatile-ttl evicts what expires
+    # soonest and never touches keys without a TTL, i.e. the permanent counters.
+    # Keep the cap well below mem_limit: the snapshot fork needs headroom.
+    command: ["redis-server", "--save", "300", "10", "--appendonly", "no", "--maxmemory", "384mb", "--maxmemory-policy", "volatile-ttl"]
     volumes:
       - redisdata:/data
     healthcheck:
